@@ -1,0 +1,4 @@
+Title,NomeArea,Setor,NumDesenho,LarguraPx,AlturaPx,StatusMapa,RevPublicada,DataPublicacao,Ativo
+MR-001,Almoxarifado central,Suprimentos,DES-1001,1414,1000,PUBLICADO,1,2025-05-12,True
+MR-002,Oficina mecânica,Manutenção,DES-1002,1414,1000,PUBLICADO,1,2025-05-12,True
+MR-003,Laboratório de análises,Qualidade,DES-1003,1000,1414,PUBLICADO,1,2025-05-12,True

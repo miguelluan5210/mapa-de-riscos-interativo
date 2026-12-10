@@ -1,0 +1,26 @@
+Title,CodMapa,TipoItem,PosX,PosY,Grau,Agentes,LadoLegenda,NumCirculo,Ativo,Texto,TamanhoFonte
+P-000001,MR-001,PONTO,0.627,0.158,G,ERG|Postura inadequada,E,1,True,,
+P-000002,MR-001,PONTO,0.111,0.447,P,FIS|Ruído;QUI|Poeira,E,2,True,,
+P-000003,MR-001,PONTO,0.184,0.279,G,ACI|Trabalho em altura,D,3,True,,
+P-000004,MR-001,PONTO,0.122,0.277,G,ACI|Piso escorregadio;ERG|Levantamento de peso,E,4,True,,
+P-000005,MR-001,PONTO,0.179,0.347,G,ACI|Piso escorregadio,D,5,True,,
+P-000006,MR-001,PONTO,0.393,0.538,P,ACI|Trabalho em altura;QUI|Poeira,D,6,True,,
+P-000007,MR-001,PONTO,0.439,0.351,G,ACI|Partes móveis,E,7,True,,
+T-000008,MR-001,TEXTO,0.5,0.05,,,,,True,Entrada,12
+P-000009,MR-002,PONTO,0.667,0.295,G,QUI|Fumos,E,1,True,,
+P-000010,MR-002,PONTO,0.322,0.884,P,ERG|Levantamento de peso,D,2,True,,
+P-000011,MR-002,PONTO,0.864,0.437,G,QUI|Poeira,E,3,True,,
+P-000012,MR-002,PONTO,0.579,0.564,M,BIO|Fungos,D,4,True,,
+P-000013,MR-002,PONTO,0.666,0.152,G,ERG|Levantamento de peso,E,5,True,,
+P-000014,MR-002,PONTO,0.825,0.378,M,ERG|Levantamento de peso,D,6,True,,
+P-000015,MR-002,PONTO,0.13,0.715,P,FIS|Ruído;ERG|Levantamento de peso,E,7,True,,
+T-000016,MR-002,TEXTO,0.5,0.05,,,,,True,Entrada,12
+P-000017,MR-003,PONTO,0.457,0.54,P,QUI|Fumos,E,1,True,,
+P-000018,MR-003,PONTO,0.653,0.404,P,ERG|Postura inadequada;BIO|Fungos,D,2,True,,
+P-000019,MR-003,PONTO,0.633,0.11,G,QUI|Poeira,E,3,True,,
+P-000020,MR-003,PONTO,0.202,0.528,G,FIS|Calor,D,4,True,,
+P-000021,MR-003,PONTO,0.464,0.797,G,ACI|Trabalho em altura;FIS|Calor,E,5,True,,
+P-000022,MR-003,PONTO,0.167,0.607,P,ERG|Postura inadequada,D,6,True,,
+P-000023,MR-003,PONTO,0.216,0.372,P,ERG|Postura inadequada,D,7,True,,
+P-000024,MR-003,PONTO,0.877,0.591,P,QUI|Poeira;FIS|Calor,D,8,True,,
+T-000025,MR-003,TEXTO,0.5,0.05,,,,,True,Entrada,12

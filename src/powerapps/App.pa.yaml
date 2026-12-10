@@ -1,0 +1,528 @@
+# ************************************************************************************************
+# Warning: YAML source code for Canvas Apps should only be used to review changes made within Power Apps Studio and for minor edits (Preview).
+# Use the maker portal to create and edit your Power Apps.
+# 
+# The schema file for Canvas Apps is available at https://go.microsoft.com/fwlink/?linkid=2304907
+# 
+# For more information, visit https://go.microsoft.com/fwlink/?linkid=2292623
+# ************************************************************************************************
+App:
+  Properties:
+    Formulas: |-
+      =// ===== Mapas de Risco · fórmulas nomeadas =====
+      // Padrão visual e de nomes igual ao app Estoque de Ferramentas (nf*).
+
+      // --- Paleta da empresa (interface) ---
+      nfAzul = ColorValue("#113CEA");
+      nfAzulEscuro = ColorValue("#0A2BB5");
+      nfAzulClaro = ColorValue("#EAF0FF");
+      nfAzulClaroForte = ColorValue("#CFDCFF");
+      nfMarinho = ColorValue("#000064");
+      nfCiano = ColorValue("#0FD3E8");
+      // --- Neutros ---
+      nfFundo = ColorValue("#F2F4F8");
+      nfSuperficie = ColorValue("#FFFFFF");
+      nfTexto = ColorValue("#11163D");
+      nfTextoSec = ColorValue("#5F6680");
+      nfTextoTer = ColorValue("#8A90A6");
+      nfLinha = ColorValue("#E6E9F0");
+      nfCampo = ColorValue("#EEF1F6");
+      nfCampoHover = ColorValue("#E5E9F0");
+      nfCampoForte = ColorValue("#DADFE8");
+      nfSegmento = ColorValue("#E6E9F0");
+      nfDesab = ColorValue("#E9ECF3");
+      nfAlca = ColorValue("#D5D9E3");
+      nfVeu = RGBA(11, 15, 58, 0.42);
+      // Mensagens de erro/atenção da interface (sempre com texto). As cores dos grupos de risco
+      // ficam só no desenho do mapa e na legenda (vêm de lstCadastros), pra não confundir.
+      nfErro = ColorValue("#A3241A");
+      nfErroFundo = ColorValue("#FDECEA");
+      nfAviso = ColorValue("#9A5B00");
+      nfAvisoFundo = ColorValue("#FFF4E0");
+
+      // --- Fonte e tamanhos de tela ---
+      nfFonte = Font.'Segoe UI';
+      nfCelular = App.Width < 600;
+      nfDuasColunas = App.Width >= 900;
+      nfMenuLargo = App.Width >= 1100;
+      nfMargem = If(App.Width < 400, 16, App.Width < 600, 20, App.Width < 1100, 24, 36);
+      nfLargPainel = If(App.Width >= 1300, 380, 340);
+
+      // --- Usuário e perfil (matrícula vem da view de funcionários; perfil do lstAcessos) ---
+      nfEmail = Lower(User().Email);
+      nfAdmin = varPerfil = "ADMIN";
+      nfEditor = varPerfil = "ADMIN" || varPerfil = "EDITOR";
+      nfNomePerfil = Switch(varPerfil, "ADMIN", "Administrador", "EDITOR", "Editor", "Consulta");
+      nfNomeCurto = With({p: Split(Trim(Coalesce(varUsuario.Nome, "")), " ")}, If(CountRows(p) > 1, Proper(First(p).Value & " " & Last(p).Value), Coalesce(Proper(varUsuario.Nome), nfEmail)));
+      nfIniciais = With({p: Split(Trim(Coalesce(varUsuario.Nome, nfEmail)), " ")}, Upper(Left(First(p).Value, 1) & If(CountRows(p) > 1, Left(Last(p).Value, 1), "")));
+      // áreas do editor: "*" = todas; senão códigos separados por ;
+      nfAreasTodas = Trim(Coalesce(First(colAcesso).Areas, "")) = "*";
+      nfAreas = ";" & Substitute(Substitute(Substitute(Coalesce(First(colAcesso).Areas, ""), " ", ""), Char(13), ""), Char(10), "") & ";";
+      // quem enviou pode aprovar a própria revisão? padrão: sim. Pra bloquear, cadastrar PARAMETRO AUTOAPROVACAO = NAO em lstCadastros
+      nfAutoAprovacao = Upper(Trim(Coalesce(LookUp(colCad, TipoCad = "PARAMETRO" && Title = "AUTOAPROVACAO").Descricao, "SIM"))) <> "NAO";
+
+      // --- Menu (SoAdmin só aparece pro ADMIN) ---
+      nfMenu = Filter(
+          Table(
+              {Id: "MAPAS", Texto: "Mapas", Icone: Icon.Location, SoAdmin: false, Aviso: 0},
+              {Id: "APROVACOES", Texto: "Aprovações", Icone: Icon.CheckBadge, SoAdmin: true, Aviso: CountRows(nfRevPend)},
+              {Id: "HISTORICO", Texto: "Histórico", Icone: Icon.History, SoAdmin: false, Aviso: 0},
+              {Id: "CADASTROS", Texto: "Cadastros", Icone: Icon.Settings, SoAdmin: true, Aviso: 0}
+          ),
+          !SoAdmin || nfAdmin
+      );
+
+      // --- Cadastros ---
+      nfGrupos = Sort(
+          AddColumns(
+              Filter(colCad, TipoCad = "GRUPO" && Coalesce(Ativo, true)) As g,
+              NomeGrp, Trim(Coalesce(g.Descricao, g.Title)),
+              CorHex, If(IsMatch(Trim(Coalesce(g.Cor, "")), "#[0-9A-Fa-f]{6}"), Trim(g.Cor), "#8A90A6")
+          ),
+          Ordem
+      );
+      nfAgentes = Sort(Filter(colCad, TipoCad = "AGENTE" && Coalesce(Ativo, true)), Title);
+      nfRecomendacoes = Sort(Filter(colCad, TipoCad = "RECOMENDACAO" && Coalesce(Ativo, true)), Ordem);
+
+      nfListaCad = Switch(
+          varAbaCad,
+          "MAPAS", ForAll(
+              Sort(colMapas, Title) As m,
+              {Id: m.ID, Chave: m.Title, Titulo: m.NomeArea, Sub: m.Title & " · " & Coalesce(m.Setor, "sem setor") & If(IsBlank(m.NumDesenho), "", " · Des. " & m.NumDesenho) & If(IsBlank(m.Planta), " · sem planta", "") & If(CountRows(Filter(colMapas, Title = m.Title)) > 1, " · ⚠ CÓDIGO REPETIDO", ""), Cor: "", Ativo: Coalesce(m.Ativo, true)}
+          ),
+          "ACESSOS", ForAll(
+              Sort(colAcessosAdm, Coalesce(NomeFunc, Title)) As a,
+              {Id: a.ID, Chave: a.Title, Titulo: Coalesce(Proper(a.NomeFunc), "Matrícula " & a.Title & " (fora da base)"), Sub: a.Title & " · " & Switch(a.Perfil, "ADMIN", "Administrador", "Editor · " & If(Trim(Coalesce(a.Areas, "")) = "*", "todas as áreas", Coalesce(a.Areas, "nenhuma área"))), Cor: "", Ativo: Coalesce(a.Ativo, true)}
+          ),
+          ForAll(
+              Sort(
+                  Filter(colCad, TipoCad = Switch(varAbaCad, "AGENTES", "AGENTE", "GRUPOS", "GRUPO", "RECOMENDACAO")) As c0,
+                  If(varAbaCad = "AGENTES", Text(Coalesce(LookUp(nfGrupos, Title = c0.Grupo).Ordem, 99), "00") & c0.Title, Text(Coalesce(c0.Ordem, 99), "00"))
+              ) As c,
+              {
+                  Id: c.ID,
+                  Chave: c.Title,
+                  Titulo: If(varAbaCad = "AGENTES", c.Title, Coalesce(c.Descricao, c.Title)),
+                  Sub: Switch(varAbaCad, "AGENTES", Coalesce(LookUp(nfGrupos, Title = c.Grupo).NomeGrp, "sem grupo"), "GRUPOS", c.Title & " · " & Coalesce(c.Cor, "sem cor"), c.Title),
+                  Cor: Switch(varAbaCad, "AGENTES", Coalesce(LookUp(nfGrupos, Title = c.Grupo).CorHex, ""), "GRUPOS", Coalesce(c.Cor, ""), ""),
+                  Ativo: Coalesce(c.Ativo, true)
+              }
+          )
+      );
+
+      // --- Mapas com o que cada tela precisa (permissão e situação) ---
+      nfMapas = AddColumns(
+          colMapas As m,
+          PodeEditar, nfAdmin || (varPerfil = "EDITOR" && (nfAreasTodas || (";" & m.Title & ";") in nfAreas)),
+          TemPublicado, Coalesce(m.RevPublicada, 0) > 0,
+          RevPendente, LookUp(nfRevPend, CodMapa = m.Title),
+          Situacao, Switch(m.StatusMapa, "PUBLICADO", "Publicado", "EM_APROVACAO", "Em aprovação", "Rascunho"),
+          Publicacao, If(Coalesce(m.RevPublicada, 0) > 0, "Rev " & m.RevPublicada & If(IsBlank(m.DataPublicacao), "", " · " & Text(m.DataPublicacao, "dd/mm/yyyy")), "Nunca publicado")
+      );
+      // consulta só vê o que tem revisão publicada; editor vê também as áreas dele; admin vê tudo
+      nfMapasVisiveis = Filter(nfMapas, nfAdmin || (Coalesce(Ativo, true) && (TemPublicado || PodeEditar)));
+      nfMapasAtivos = Filter(nfMapasVisiveis, Coalesce(Ativo, true));
+
+      // --- Tela principal: versões dos mapas ---
+      // vigente = revisão APROVADA apontada por lstMapas.RevPublicada (uma por mapa, por construção: trocar a vigente é 1 gravação só)
+      // ativos = um card por mapa ativo (versão vigente) · inativos = revisões aprovadas substituídas + mapas desativados
+      nfVersoesMapas = ForAll(
+          nfMapasVisiveis As m,
+          {
+              Chave: m.Title,
+              Tipo: "MAPA",
+              CodMapa: m.Title,
+              NomeArea: m.NomeArea,
+              Setor: Coalesce(m.Setor, ""),
+              NumDesenho: Coalesce(m.NumDesenho, ""),
+              NumRev: Coalesce(m.RevPublicada, 0),
+              RevID: 0,
+              Ativa: Coalesce(m.Ativo, true),
+              Vigente: m.TemPublicado && Coalesce(m.Ativo, true),
+              StatusMapa: m.StatusMapa,
+              PodeEditar: m.PodeEditar,
+              TemPub: m.TemPublicado,
+              SemPlanta: IsBlank(m.Planta),
+              Antigo: m.TemPublicado && DateDiff(Coalesce(m.DataPublicacao, Now()), Now(), TimeUnit.Days) > 365,
+              Selo: If(!Coalesce(m.Ativo, true), "Mapa desativado", m.TemPublicado, "Rev " & Text(m.RevPublicada, "00") & " · vigente", "Sem versão publicada"),
+              Tom: If(!Coalesce(m.Ativo, true), "CINZA", m.TemPublicado, "AZUL", "CINZA"),
+              Fluxo: Switch(m.StatusMapa, "EM_APROVACAO", "Rev " & Text(m.RevPendente.NumRev, "00") & " em aprovação", "RASCUNHO", If(m.TemPublicado, "Alterações em rascunho", "Rascunho"), ""),
+              Linha2: If(m.TemPublicado, "Publicada em " & Text(m.DataPublicacao, "dd/mm/yyyy") & " · ", "") & "atualizado em " & Text(m.Modificado, "dd/mm/yyyy"),
+              Snap: If(m.TemPublicado, LookUp(colRevs, CodMapa = m.Title && NumRev = m.RevPublicada).Snapshot, ""),
+              Prop: If(Coalesce(m.AlturaPx, 0) > 0 && Coalesce(m.LarguraPx, 0) > 0, m.LarguraPx / m.AlturaPx, 1.414),
+              Planta: m.Planta
+          }
+      );
+      nfVersoesRevs = ForAll(
+          Filter(
+              colRevs As r,
+              r.StatusRev = "APROVADA" && !IsBlank(LookUp(nfMapasVisiveis, Title = r.CodMapa)) &&
+              r.NumRev <> Coalesce(LookUp(colMapas, Title = r.CodMapa).RevPublicada, 0)
+          ) As v,
+          With(
+              {mp: LookUp(nfMapasVisiveis, Title = v.CodMapa)},
+              {
+                  Chave: v.Title,
+                  Tipo: "REV",
+                  CodMapa: v.CodMapa,
+                  NomeArea: mp.NomeArea,
+                  Setor: Coalesce(mp.Setor, ""),
+                  NumDesenho: Coalesce(mp.NumDesenho, ""),
+                  NumRev: v.NumRev,
+                  RevID: v.ID,
+                  Ativa: false,
+                  Vigente: false,
+                  StatusMapa: "",
+                  PodeEditar: false,
+                  TemPub: false,
+                  SemPlanta: IsBlank(mp.Planta),
+                  Antigo: false,
+                  Selo: "Rev " & Text(v.NumRev, "00") & If(v.NumRev > Coalesce(mp.RevPublicada, 0), " · aprovada, não vigente", " · histórica"),
+                  Tom: "CINZA",
+                  Fluxo: "",
+                  Linha2: "Aprovada em " & Text(v.DataDecisao, "dd/mm/yyyy") & If(IsBlank(v.DecididoNome), "", " por " & Proper(v.DecididoNome)),
+                  Snap: v.Snapshot,
+                  Prop: If(Coalesce(mp.AlturaPx, 0) > 0 && Coalesce(mp.LarguraPx, 0) > 0, mp.LarguraPx / mp.AlturaPx, 1.414),
+                  Planta: mp.Planta
+              }
+          )
+      );
+      // junta as duas (Ungroup não é garantido): índice corrido sobre mapas + revisões
+      nfVersoes = ForAll(
+          Sequence(CountRows(nfVersoesMapas) + CountRows(nfVersoesRevs)) As ix,
+          If(ix.Value <= CountRows(nfVersoesMapas), Index(nfVersoesMapas, ix.Value), Index(nfVersoesRevs, ix.Value - CountRows(nfVersoesMapas)))
+      );
+      nfVersoesLista = Sort(
+          Filter(
+              nfVersoes,
+              (IsBlank(varBuscaMapa) || varBuscaMapa in NomeArea || varBuscaMapa in CodMapa || varBuscaMapa in Setor) &&
+              Switch(varFiltroVer, "INATIVOS", !Ativa, "TODOS", true, Ativa) &&
+              (
+                  varFiltroMapa = "TODOS" ||
+                  (Tipo = "MAPA" && Ativa && Switch(varFiltroMapa, "PUBLICADO", TemPub, "SEMPLANTA", SemPlanta, "ANTIGO", Antigo, StatusMapa = varFiltroMapa))
+              )
+          ),
+          Lower(NomeArea) & "|" & CodMapa & "|" & If(Tipo = "MAPA", "0", "1") & Text(9999 - NumRev, "0000")
+      );
+      // indicadores de gestão (só com dados que já existem nas listas)
+      nfKpis = Table(
+          {Id: "PUBLICADO", Titulo: "Com versão vigente", Valor: CountRows(Filter(nfMapasAtivos, TemPublicado)), Sub: "de " & CountRows(nfMapasAtivos) & " mapas ativos"},
+          {
+              Id: "EM_APROVACAO",
+              Titulo: "Aguardando aprovação",
+              Valor: CountRows(Filter(nfMapasAtivos, StatusMapa = "EM_APROVACAO")),
+              Sub: If(CountRows(nfRevPend) = 0, "nada pendente", "a mais antiga há " & DateDiff(First(Sort(nfRevPend, DataEnvio)).DataEnvio, Now(), TimeUnit.Days) & " dia(s)")
+          },
+          {Id: "RASCUNHO", Titulo: "Em rascunho", Valor: CountRows(Filter(nfMapasAtivos, StatusMapa = "RASCUNHO")), Sub: "mudanças ainda não enviadas"},
+          {Id: "SEMPLANTA", Titulo: "Sem planta", Valor: CountRows(Filter(nfMapasAtivos, IsBlank(Planta))), Sub: "não dá pra desenhar"},
+          {Id: "ANTIGO", Titulo: "Vigente há +1 ano", Valor: CountRows(Filter(nfMapasAtivos, TemPublicado && DateDiff(Coalesce(DataPublicacao, Now()), Now(), TimeUnit.Days) > 365)), Sub: "vale revisar"}
+      );
+      // opções ao tocar num card (varVer = card escolhido)
+      nfOpcoesVer = Filter(
+          Table(
+              {
+                  Id: "ALTERAR", Titulo: "Alterar último mapa de risco", Icone: Icon.Edit, Primario: true,
+                  Desc: If(varVer.StatusMapa = "EM_APROVACAO", "Há uma revisão aguardando aprovação. A edição volta quando ela for decidida ou o envio for retirado.", "Continua a edição a partir da versão mais recente. As revisões anteriores ficam guardadas e não mudam."),
+                  Ok: varVer.StatusMapa <> "EM_APROVACAO",
+                  Mostrar: varVer.Tipo = "MAPA" && varVer.PodeEditar && varVer.Ativa
+              },
+              {
+                  Id: "NOVO", Titulo: "Criar mapa do zero", Icone: Icon.Add, Primario: false,
+                  Desc: If(varVer.StatusMapa = "EM_APROVACAO", "Indisponível enquanto há revisão aguardando aprovação.", "Começa um desenho novo, sem pontos, sobre um mapa cadastrado. As versões aprovadas continuam guardadas."),
+                  Ok: varVer.StatusMapa <> "EM_APROVACAO", Mostrar: varVer.Tipo = "MAPA" && varVer.PodeEditar && varVer.Ativa
+              },
+              {
+                  Id: "REVISAR", Titulo: "Revisar envio pendente", Icone: Icon.CheckBadge, Primario: false,
+                  Desc: "Abre a revisão enviada com as diferenças em relação à vigente, pra aprovar ou reprovar.",
+                  Ok: true, Mostrar: nfAdmin && varVer.Tipo = "MAPA" && varVer.StatusMapa = "EM_APROVACAO"
+              },
+              {
+                  Id: "VER", Titulo: If(varVer.Tipo = "REV", "Ver esta versão", If(varVer.TemPub, "Ver versão vigente", "Ver rascunho")), Icone: Icon.View, Primario: false,
+                  Desc: If(varVer.Tipo = "REV", "Versão histórica, só pra consulta. Ela não pode ser alterada.", If(varVer.TemPub, "Mostra o mapa como está valendo hoje.", "Este mapa ainda não tem versão publicada.")),
+                  Ok: true, Mostrar: true
+              },
+              {
+                  Id: "IMPRIMIR", Titulo: "Imprimir / salvar PDF", Icone: Icon.Print, Primario: false,
+                  Desc: "Folha A4 deitada com mapa, legenda, recomendações e assinaturas da revisão.",
+                  Ok: true, Mostrar: !nfCelular
+              },
+              {
+                  Id: "DADOS", Titulo: "Dados e planta do mapa", Icone: Icon.Settings, Primario: false,
+                  Desc: "Nome, setor, desenho, orientação, imagem da planta e ativar/desativar.",
+                  Ok: true, Mostrar: nfAdmin && varVer.Tipo = "MAPA"
+              }
+          ),
+          Mostrar
+      );
+
+      // --- Revisões ---
+      nfRevPend = Filter(colRevs, StatusRev = "PENDENTE");
+      nfNomeStatusRev = Table(
+          {Id: "PENDENTE", Texto: "Aguardando aprovação"},
+          {Id: "APROVADA", Texto: "Aprovada"},
+          {Id: "REPROVADA", Texto: "Reprovada"},
+          {Id: "CANCELADA", Texto: "Envio retirado"}
+      );
+      nfRevsLista = Filter(
+          colRevs,
+          // consulta só vê o que foi aprovado; editor e admin veem tudo
+          (nfEditor || StatusRev = "APROVADA") &&
+          (varFiltroRev = "TODAS" || StatusRev = varFiltroRev) &&
+          (IsBlank(varBuscaRev) || varBuscaRev in CodMapa || varBuscaRev in Coalesce(LookUp(colMapas, Title = CodMapa).NomeArea, "") || varBuscaRev in Coalesce(EnviadoNome, ""))
+      );
+      // diferenças entre a revisão pendente (colSnapNovo) e a publicada (colSnapAnt)
+      nfDifNovos = Filter(colSnapNovo As n, IsBlank(LookUp(colSnapAnt, Title = n.Title)));
+      nfDifRemovidos = Filter(colSnapAnt As a, IsBlank(LookUp(colSnapNovo, Title = a.Title)));
+      nfDifAlterados = Filter(
+          colSnapNovo As n,
+          With(
+              {a: LookUp(colSnapAnt, Title = n.Title)},
+              !IsBlank(a) && (a.PosX <> n.PosX || a.PosY <> n.PosY || a.Grau <> n.Grau || a.Agentes <> n.Agentes || a.Texto <> n.Texto || a.TamanhoFonte <> n.TamanhoFonte || a.LadoLegenda <> n.LadoLegenda || a.NumCirculo <> n.NumCirculo)
+          )
+      );
+
+      // --- Editor / visualizador ---
+      nfMapaAtual = LookUp(nfMapas, Title = varCodMapa);
+      // imagem da planta direto da lista (coluna de imagem "Planta"); .Full = tamanho original
+      nfPlantaAtual = LookUp(lstMapas, Title = varCodMapa).Planta.Full;
+      nfEditando = varModo = "EDITAR";
+      // o usuário pode editar o mapa aberto (perfil + área), sem depender das coleções
+      nfPodeEditarCod = nfAdmin || (varPerfil = "EDITOR" && (nfAreasTodas || (";" & varCodMapa & ";") in nfAreas));
+      nfPodeEditarAtual = nfEditando && nfPodeEditarCod && nfMapaAtual.StatusMapa <> "EM_APROVACAO";
+      nfProporcao = If(Coalesce(nfMapaAtual.AlturaPx, 0) > 0 && Coalesce(nfMapaAtual.LarguraPx, 0) > 0, nfMapaAtual.LarguraPx / nfMapaAtual.AlturaPx, 1.414);
+      nfVbH = Round(1000 / nfProporcao, 0);
+      nfItemSel = LookUp(colItens, Title = varSel);
+      nfAgentesSel = AddColumns(
+          Filter(Split(Coalesce(nfItemSel.Agentes, ""), ";"), Len(Trim(Value)) > 0) As s,
+          Grupo, First(Split(s.Value, "|")).Value,
+          Agente, Last(Split(s.Value, "|")).Value,
+          Cor, Coalesce(LookUp(nfGrupos, Title = First(Split(s.Value, "|")).Value).CorHex, "#8A90A6")
+      );
+      // registro completo do item selecionado (as edições trocam um campo e gravam o registro inteiro)
+      nfItemEditavel = {
+          PosX: nfItemSel.PosX,
+          PosY: nfItemSel.PosY,
+          Grau: nfItemSel.Grau,
+          Agentes: nfItemSel.Agentes,
+          Texto: nfItemSel.Texto,
+          TamanhoFonte: nfItemSel.TamanhoFonte,
+          LadoLegenda: nfItemSel.LadoLegenda,
+          NumCirculo: nfItemSel.NumCirculo
+      };
+      // --- Layout do editor (tudo derivado do tamanho da janela) ---
+      nfPainelLateral = nfDuasColunas;
+      nfTopoEdH = If(nfCelular, 56, 64);
+      nfAvisoEd = Switch(
+          varModo,
+          "HIST", If(
+              varRevAtual.StatusRev = "APROVADA" && varRevAtual.NumRev = Coalesce(nfMapaAtual.RevPublicada, 0), "Versão VIGENTE · ",
+              varRevAtual.StatusRev = "APROVADA", "Versão HISTÓRICA (substituída), só consulta · ",
+              ""
+          ) & "Você está vendo a Rev " & Text(varRevAtual.NumRev, "00") & " (" & Lower(LookUp(nfNomeStatusRev, Id = varRevAtual.StatusRev).Texto) & ") como foi enviada: " & Coalesce(varRevAtual.Descricao, "") & If(IsBlank(varRevAtual.Comentario), "", " · Comentário: " & varRevAtual.Comentario),
+          "REVISAR", "Enviada por " & Proper(Coalesce(varRevAtual.EnviadoNome, "-")) & " em " & Text(varRevAtual.DataEnvio, "dd/mm/yyyy hh:mm") & ": " & Coalesce(varRevAtual.Descricao, ""),
+          "EDITAR", Switch(
+              nfMapaAtual.StatusMapa,
+              "EM_APROVACAO", "Este mapa está aguardando aprovação. A edição volta quando a revisão for decidida (ou o envio for retirado).",
+              "PUBLICADO", "Igual à versão publicada. Ao mexer, vira rascunho; as mudanças gravam na hora e só valem pra todos depois de aprovadas.",
+              "Rascunho: as mudanças gravam na hora, mas só aparecem pra todos depois de aprovadas."
+          ),
+          "VER", If(
+              !nfMapaAtual.TemPublicado, "Este mapa ainda não foi publicado. Você está vendo o rascunho.",
+              nfMapaAtual.PodeEditar && nfMapaAtual.StatusMapa <> "PUBLICADO", "Você está vendo a versão publicada. Há alterações " & If(nfMapaAtual.StatusMapa = "EM_APROVACAO", "aguardando aprovação.", "em rascunho."),
+              ""
+          ),
+          ""
+      );
+      nfAvisoEdH = If(Len(nfAvisoEd) = 0, 0, If(nfCelular, 56, 40));
+      nfAcoesEd = Filter(
+          Table(
+              {Id: "PAINEL", Texto: "Legenda", TextoCurto: If(IsBlank(varSel), If(varModo = "REVISAR", "Mudanças", "Legenda"), "Detalhes"), Primario: false, Mostrar: !nfPainelLateral},
+              {Id: "IMPRIMIR", Texto: "Imprimir / PDF", TextoCurto: "Imprimir", Primario: false, Mostrar: !nfCelular && (varModo = "VER" || varModo = "HIST")},
+              {Id: "RETIRAR", Texto: "Retirar envio", TextoCurto: "Retirar", Primario: false, Mostrar: (varModo = "VER" || varModo = "EDITAR") && nfMapaAtual.StatusMapa = "EM_APROVACAO" && (nfAdmin || nfMapaAtual.RevPendente.EnviadoMatricula = varUsuario.Matricula)},
+              {Id: "EDITAR", Texto: "Editar", TextoCurto: "Editar", Primario: true, Mostrar: varModo = "VER" && nfMapaAtual.PodeEditar && nfMapaAtual.StatusMapa <> "EM_APROVACAO"},
+              {Id: "DESCARTAR", Texto: "Descartar alterações", TextoCurto: "Descartar", Primario: false, Mostrar: varModo = "EDITAR" && nfMapaAtual.StatusMapa = "RASCUNHO" && nfMapaAtual.TemPublicado},
+              {Id: "ENVIAR", Texto: "Enviar p/ aprovação", TextoCurto: "Enviar", Primario: true, Mostrar: varModo = "EDITAR" && nfMapaAtual.StatusMapa = "RASCUNHO"},
+              {Id: "REPROVAR", Texto: "Reprovar", TextoCurto: "Reprovar", Primario: false, Mostrar: varModo = "REVISAR" && nfAdmin && varRevAtual.StatusRev = "PENDENTE"},
+              {Id: "APROVAR", Texto: "Aprovar e publicar", TextoCurto: "Aprovar", Primario: true, Mostrar: varModo = "REVISAR" && nfAdmin && varRevAtual.StatusRev = "PENDENTE"}
+          ),
+          Mostrar
+      );
+      nfBarraEdH = If(nfCelular && CountRows(nfAcoesEd) > 0, 68, 0);
+      nfAreaW = App.Width - If(nfPainelLateral, nfLargPainel + 1, 0);
+      nfAreaH = Max(200, App.Height - nfTopoEdH - nfAvisoEdH - nfBarraEdH);
+      // planta encaixada na área (com folga de 16) e ampliada pelo zoom; acima de 100% a vista segue varCentroX/Y
+      nfBaseW = Max(100, Min(nfAreaW - 32, (nfAreaH - 32) * nfProporcao));
+      nfMapaW = nfBaseW * varZoom;
+      nfMapaH = nfMapaW / nfProporcao;
+      nfMapaX = If(nfMapaW <= nfAreaW, (nfAreaW - nfMapaW) / 2, Max(nfAreaW - nfMapaW, Min(0, nfAreaW / 2 - varCentroX * nfMapaW)));
+      nfMapaY = If(nfMapaH <= nfAreaH, (nfAreaH - nfMapaH) / 2, Max(nfAreaH - nfMapaH, Min(0, nfAreaH / 2 - varCentroY * nfMapaH)));
+      // grade de toque só sobre a parte visível da planta, alinhada a ela (o ponto cai no centro da célula destacada)
+      nfVisX0 = Max(0, nfMapaX);
+      nfVisY0 = Max(0, nfMapaY);
+      nfVisW = Max(1, Min(nfAreaW, nfMapaX + nfMapaW) - nfVisX0);
+      nfVisH = Max(1, Min(nfAreaH, nfMapaY + nfMapaH) - nfVisY0);
+      // célula-alvo: 22 px no PC e 28 px no toque, com limite de ~1400 células pra não pesar a renderização
+      nfCelAlvo = Max(If(nfCelular, 28, 22), Sqrt(nfVisW * nfVisH / 1400));
+      nfGradeCols = Max(1, Min(60, RoundUp(nfVisW / nfCelAlvo, 0)));
+      nfGradeRows = Max(1, Min(45, RoundUp(nfVisH / nfCelAlvo, 0)));
+      nfCelW = nfVisW / nfGradeCols;
+      nfCelH = nfVisH / nfGradeRows;
+
+      nfQtdPontos = CountRows(Filter(colItens, TipoItem = "PONTO"));
+      nfQtdTextos = CountRows(Filter(colItens, TipoItem = "TEXTO"));
+      nfPontosSemAgente = Filter(colItens, TipoItem = "PONTO" && Len(Trim(Coalesce(Agentes, ""))) = 0);
+      nfItensLista = AddColumns(
+          Sort(colItens, If(TipoItem = "PONTO", "0", "1") & Title) As i,
+          Mudanca, If(
+              varModo <> "REVISAR", "",
+              IsBlank(LookUp(colSnapAnt, Title = i.Title)), "novo",
+              !IsBlank(LookUp(nfDifAlterados, Title = i.Title)), "alterado",
+              ""
+          )
+      );
+      nfLegendaMapa = AddColumns(
+          nfGrupos As g,
+          Qtd, CountRows(Filter(colItens, (";" & g.Title & "|") in (";" & Coalesce(Agentes, ""))))
+      );
+      nfDicaFerramenta = Switch(
+          varFerramenta,
+          "PONTO", "Toque na planta: o ponto cai no centro do quadrado azul" & If(varZoom = 1, " (zoom = mais precisão)", ""),
+          "TEXTO", "Toque na planta: o texto cai no centro do quadrado azul",
+          "MOVER", "Toque no novo lugar de " & varSel & " (centro do quadrado azul)",
+          If(nfPodeEditarAtual, "Toque num ponto pra editar", "Toque num ponto pra ver os riscos")
+      );
+
+      // --- Desenho da camada de risco (SVG em coordenadas 1000 x nfVbH) ---
+      nfSvgItens = Concat(
+          Sort(colItens, If(TipoItem = "TEXTO", 1, 0)) As it,
+          With(
+              {
+                  cx: 1000 * it.PosX,
+                  cy: nfVbH * it.PosY,
+                  r: Switch(it.Grau, "G", 39, "P", 14, 26),
+                  sel: it.Title = varSel
+              },
+              If(
+                  it.TipoItem = "TEXTO",
+                  "<text x='" & Text(cx, "[$-en-US]0.0", "en-US") & "' y='" & Text(cy, "[$-en-US]0.0", "en-US") & "' font-size='" & Text(Coalesce(it.TamanhoFonte, 12), "0", "en-US") &
+                  "' text-anchor='middle' dominant-baseline='central' fill='#11163D' stroke='#FFFFFF' stroke-width='3' paint-order='stroke' font-family='Segoe UI, Arial, sans-serif' font-weight='600'>" &
+                  Substitute(Substitute(Substitute(Substitute(Coalesce(it.Texto, ""), "&", "&amp;"), "<", "&lt;"), ">", "&gt;"), "'", "&#39;") & "</text>" &
+                  If(sel, "<circle cx='" & Text(cx, "[$-en-US]0.0", "en-US") & "' cy='" & Text(cy, "[$-en-US]0.0", "en-US") & "' r='" & Text(Max(14, Coalesce(it.TamanhoFonte, 12)), "0", "en-US") & "' fill='none' stroke='#0FD3E8' stroke-width='2.5' stroke-dasharray='5 3'/>", ""),
+                  With(
+                      {
+                          gs: Filter(nfGrupos, (";" & Title & "|") in (";" & Coalesce(it.Agentes, ""))),
+                          ags: Filter(Split(Coalesce(it.Agentes, ""), ";"), Len(Trim(Value)) > 0),
+                          lado: Coalesce(it.LadoLegenda, "DIREITA")
+                      },
+                      With(
+                          {n: CountRows(gs), nl: CountRows(ags)},
+                          If(
+                              n = 0,
+                              "<circle cx='" & Text(cx, "[$-en-US]0.0", "en-US") & "' cy='" & Text(cy, "[$-en-US]0.0", "en-US") & "' r='" & r & "' fill='#FFFFFF' stroke='#8A90A6' stroke-width='1.5' stroke-dasharray='4 3'/>",
+                              n = 1,
+                              "<circle cx='" & Text(cx, "[$-en-US]0.0", "en-US") & "' cy='" & Text(cy, "[$-en-US]0.0", "en-US") & "' r='" & r & "' fill='" & First(gs).CorHex & "'/>",
+                              Concat(
+                                  Sequence(n) As k,
+                                  With(
+                                      {a0: -Pi() / 2 + 2 * Pi() * (k.Value - 1) / n, a1: -Pi() / 2 + 2 * Pi() * k.Value / n},
+                                      "<path d='M " & Text(cx, "[$-en-US]0.0", "en-US") & " " & Text(cy, "[$-en-US]0.0", "en-US") &
+                                      " L " & Text(cx + r * Cos(a0), "[$-en-US]0.00", "en-US") & " " & Text(cy + r * Sin(a0), "[$-en-US]0.00", "en-US") &
+                                      " A " & r & " " & r & " 0 0 1 " & Text(cx + r * Cos(a1), "[$-en-US]0.00", "en-US") & " " & Text(cy + r * Sin(a1), "[$-en-US]0.00", "en-US") &
+                                      " Z' fill='" & Index(gs, k.Value).CorHex & "' stroke='#FFFFFF' stroke-width='1'/>"
+                                  )
+                              )
+                          ) &
+                          "<circle cx='" & Text(cx, "[$-en-US]0.0", "en-US") & "' cy='" & Text(cy, "[$-en-US]0.0", "en-US") & "' r='" & r & "' fill='none' stroke='#11163D' stroke-opacity='0.45' stroke-width='0.8'/>" &
+                          Concat(
+                              Table({dx: 0, dy: -1}, {dx: 1, dy: 0}, {dx: 0, dy: 1}, {dx: -1, dy: 0}) As d,
+                              "<line x1='" & Text(cx + d.dx * (r + 2), "[$-en-US]0.0", "en-US") & "' y1='" & Text(cy + d.dy * (r + 2), "[$-en-US]0.0", "en-US") &
+                              "' x2='" & Text(cx + d.dx * (r + 10), "[$-en-US]0.0", "en-US") & "' y2='" & Text(cy + d.dy * (r + 10), "[$-en-US]0.0", "en-US") & "' stroke='#11163D' stroke-width='1.2'/>" &
+                              "<polygon points='" &
+                              Text(cx + d.dx * (r + 16), "[$-en-US]0.0", "en-US") & "," & Text(cy + d.dy * (r + 16), "[$-en-US]0.0", "en-US") & " " &
+                              Text(cx + d.dx * (r + 10) - d.dy * 4, "[$-en-US]0.0", "en-US") & "," & Text(cy + d.dy * (r + 10) + d.dx * 4, "[$-en-US]0.0", "en-US") & " " &
+                              Text(cx + d.dx * (r + 10) + d.dy * 4, "[$-en-US]0.0", "en-US") & "," & Text(cy + d.dy * (r + 10) - d.dx * 4, "[$-en-US]0.0", "en-US") &
+                              "' fill='#11163D'/>"
+                          ) &
+                          If(
+                              IsBlank(it.NumCirculo),
+                              "",
+                              "<circle cx='" & Text(cx, "[$-en-US]0.0", "en-US") & "' cy='" & Text(cy, "[$-en-US]0.0", "en-US") & "' r='8' fill='#FFFFFF' stroke='#11163D' stroke-width='0.8'/>" &
+                              "<text x='" & Text(cx, "[$-en-US]0.0", "en-US") & "' y='" & Text(cy, "[$-en-US]0.0", "en-US") & "' font-size='9' text-anchor='middle' dominant-baseline='central' fill='#11163D' font-family='Segoe UI, Arial, sans-serif' font-weight='700'>" &
+                              Substitute(Substitute(Substitute(Substitute(it.NumCirculo, "&", "&amp;"), "<", "&lt;"), ">", "&gt;"), "'", "&#39;") & "</text>"
+                          ) &
+                          Concat(
+                              Sequence(nl) As q,
+                              With(
+                                  {
+                                      nome: Last(Split(Index(ags, q.Value).Value, "|")).Value,
+                                      lx: Switch(lado, "ESQUERDA", cx - r - 20, "DIREITA", cx + r + 20, cx),
+                                      ly: Switch(
+                                          lado,
+                                          "ACIMA", cy - r - 24 - (nl - q.Value) * 12,
+                                          "ABAIXO", cy + r + 24 + (q.Value - 1) * 12,
+                                          cy - (nl - 1) * 6 + (q.Value - 1) * 12
+                                      )
+                                  },
+                                  "<text x='" & Text(lx, "[$-en-US]0.0", "en-US") & "' y='" & Text(ly, "[$-en-US]0.0", "en-US") & "' font-size='10' text-anchor='" & Switch(lado, "ESQUERDA", "end", "DIREITA", "start", "middle") &
+                                  "' dominant-baseline='central' fill='#11163D' stroke='#FFFFFF' stroke-width='3' paint-order='stroke' font-family='Segoe UI, Arial, sans-serif'>" &
+                                  Substitute(Substitute(Substitute(Substitute(nome, "&", "&amp;"), "<", "&lt;"), ">", "&gt;"), "'", "&#39;") & "</text>"
+                              )
+                          ) &
+                          If(sel, "<circle cx='" & Text(cx, "[$-en-US]0.0", "en-US") & "' cy='" & Text(cy, "[$-en-US]0.0", "en-US") & "' r='" & (r + 7) & "' fill='none' stroke='#0FD3E8' stroke-width='2.5' stroke-dasharray='5 3'/>", "")
+                      )
+                  )
+              )
+          )
+      );
+      nfSvgUri = "data:image/svg+xml;utf8," & EncodeUrl(
+          "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 " & nfVbH & "' width='1000' height='" & nfVbH & "'>" & nfSvgItens & "</svg>"
+      );
+
+      // --- Impressão (tela scrImprimir: A4 deitado, 1123 x 794 px) ---
+      // o navegador não imprime cor de fundo: tudo que tem cor (pontos, legenda, linhas) vai desenhado em SVG
+      nfImpRev = If(varModo = "HIST" || varModo = "REVISAR", LookUp(colRevs, ID = varRevAtual.ID), LookUp(colRevs, CodMapa = varCodMapa && NumRev = varRevPub));
+      nfImpSituacao = If(
+          varModo = "VER" && nfMapaAtual.TemPublicado, "VIGENTE",
+          nfImpRev.StatusRev = "APROVADA" && nfImpRev.NumRev = Coalesce(nfMapaAtual.RevPublicada, 0), "VIGENTE",
+          nfImpRev.StatusRev = "APROVADA", "HISTORICA",
+          "RASCUNHO"
+      );
+      nfImpSelo = Switch(
+          nfImpSituacao,
+          "VIGENTE", "",
+          "HISTORICA", "VERSÃO HISTÓRICA · substituída pela Rev " & Text(nfMapaAtual.RevPublicada, "00") & " · só pra consulta",
+          If(varModo = "VER", "RASCUNHO · sem validade (ainda não aprovado)", "REVISÃO NÃO APROVADA · sem validade")
+      );
+      nfImpMapW = Min(800, 590 * nfProporcao);
+      nfImpMapH = nfImpMapW / nfProporcao;
+      nfImpMapX = 24 + (800 - nfImpMapW) / 2;
+      nfImpMapY = 100 + (590 - nfImpMapH) / 2;
+      nfImpGrupos = Filter(nfLegendaMapa, Qtd > 0);
+      nfImpLegH = 22 * Max(1, CountRows(nfImpGrupos)) + 92;
+      nfImpLegUri = "data:image/svg+xml;utf8," & EncodeUrl(
+          "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 255 " & nfImpLegH & "' width='255' height='" & nfImpLegH & "' font-family='Segoe UI, Arial, sans-serif'>" &
+          If(
+              CountRows(nfImpGrupos) = 0,
+              "<text x='0' y='14' font-size='10' fill='#5F6680'>Nenhum ponto de risco neste mapa.</text>",
+              Concat(
+                  Sequence(CountRows(nfImpGrupos)) As k,
+                  With(
+                      {g: Index(nfImpGrupos, k.Value), y: 11 + 22 * (k.Value - 1)},
+                      "<circle cx='8' cy='" & y & "' r='7' fill='" & g.CorHex & "' stroke='#11163D' stroke-opacity='0.5' stroke-width='0.8'/>" &
+                      "<text x='22' y='" & y & "' font-size='10.5' dominant-baseline='central' fill='#11163D'>" & Substitute(Substitute(Substitute(Substitute(g.NomeGrp, "&", "&amp;"), "<", "&lt;"), ">", "&gt;"), "'", "&#39;") & "</text>" &
+                      "<text x='255' y='" & y & "' font-size='9.5' text-anchor='end' dominant-baseline='central' fill='#5F6680'>" & g.Qtd & If(g.Qtd = 1, " ponto", " pontos") & "</text>"
+                  )
+              )
+          ) &
+          With(
+              {y0: 22 * Max(1, CountRows(nfImpGrupos)) + 18},
+              "<line x1='0' y1='" & (y0 - 8) & "' x2='255' y2='" & (y0 - 8) & "' stroke='#E6E9F0' stroke-width='1'/>" &
+              "<text x='0' y='" & (y0 + 6) & "' font-size='9.5' font-weight='600' fill='#5F6680'>Grau de risco (tamanho do círculo)</text>" &
+              "<circle cx='12' cy='" & (y0 + 40) & "' r='4.5' fill='#FFFFFF' stroke='#11163D' stroke-width='1'/><text x='22' y='" & (y0 + 40) & "' font-size='10' dominant-baseline='central' fill='#11163D'>Pequeno</text>" &
+              "<circle cx='100' cy='" & (y0 + 40) & "' r='8' fill='#FFFFFF' stroke='#11163D' stroke-width='1'/><text x='113' y='" & (y0 + 40) & "' font-size='10' dominant-baseline='central' fill='#11163D'>Médio</text>" &
+              "<circle cx='185' cy='" & (y0 + 40) & "' r='12' fill='#FFFFFF' stroke='#11163D' stroke-width='1'/><text x='202' y='" & (y0 + 40) & "' font-size='10' dominant-baseline='central' fill='#11163D'>Grande</text>"
+          ) &
+          "</svg>"
+      );
+    StartScreen: =scrApp
+    Theme: =PowerAppsTheme

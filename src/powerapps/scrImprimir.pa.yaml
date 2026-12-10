@@ -1,0 +1,446 @@
+# ************************************************************************************************
+# Warning: YAML source code for Canvas Apps should only be used to review changes made within Power Apps Studio and for minor edits (Preview).
+# Use the maker portal to create and edit your Power Apps.
+# 
+# The schema file for Canvas Apps is available at https://go.microsoft.com/fwlink/?linkid=2304907
+# 
+# For more information, visit https://go.microsoft.com/fwlink/?linkid=2292623
+# ************************************************************************************************
+Screens:
+  scrImprimir:
+    Properties:
+      Fill: =Color.White
+      Width: =1123
+      Height: =794
+      OnVisible: =Set(varSel, "")
+    Children:
+    - imgLogoImp:
+        Control: Image@2.2.3
+        Properties:
+          Image: =MARCA_PREF_RGB
+          ImagePosition: =ImagePosition.Fit
+          TabIndex: =-1
+          BorderThickness: =0
+          X: =24
+          Y: =16
+          Width: =120
+          Height: =58
+          AccessibleLabel: ="Logo"
+    - lblTitImp:
+        Control: Label@2.5.1
+        Properties:
+          Text: ="MAPA DE RISCOS"
+          Font: =nfFonte
+          Size: =15
+          Color: =nfMarinho
+          FontWeight: =FontWeight.Semibold
+          PaddingTop: =0
+          PaddingBottom: =0
+          PaddingLeft: =0
+          PaddingRight: =0
+          VerticalAlign: =VerticalAlign.Middle
+          TabIndex: =-1
+          Wrap: =false
+          X: =160
+          Y: =14
+          Width: =500
+          Height: =24
+    - lblAreaImp:
+        Control: Label@2.5.1
+        Properties:
+          Text: =Coalesce(nfMapaAtual.NomeArea, "")
+          Font: =nfFonte
+          Size: =13.5
+          Color: =nfTexto
+          PaddingTop: =0
+          PaddingBottom: =0
+          PaddingLeft: =0
+          PaddingRight: =0
+          VerticalAlign: =VerticalAlign.Middle
+          TabIndex: =-1
+          Wrap: =false
+          X: =160
+          Y: =38
+          Width: =500
+          Height: =24
+    - lblSeloImp:
+        Control: Label@2.5.1
+        Properties:
+          Text: =nfImpSelo
+          Font: =nfFonte
+          Size: =10
+          Color: =nfErro
+          FontWeight: =FontWeight.Semibold
+          PaddingTop: =0
+          PaddingBottom: =0
+          PaddingLeft: =0
+          PaddingRight: =0
+          VerticalAlign: =VerticalAlign.Middle
+          TabIndex: =-1
+          Wrap: =false
+          X: =160
+          Y: =62
+          Width: =500
+          Height: =20
+          Visible: =Len(nfImpSelo) > 0
+    - lblInfoImp:
+        Control: Label@2.5.1
+        Properties:
+          Text: |-
+            =nfMapaAtual.Title & If(IsBlank(nfMapaAtual.Setor), "", " · Setor " & nfMapaAtual.Setor) & If(IsBlank(nfMapaAtual.NumDesenho), "", " · Desenho " & nfMapaAtual.NumDesenho) & Char(10) &
+            If(
+                IsBlank(nfImpRev), "Sem revisão aprovada",
+                "Revisão " & Text(nfImpRev.NumRev, "00") & If(nfImpRev.StatusRev = "APROVADA", " · aprovada em " & Text(nfImpRev.DataDecisao, "dd/mm/yyyy"), " · " & Lower(LookUp(nfNomeStatusRev, Id = nfImpRev.StatusRev).Texto))
+            ) & Char(10) & Switch(nfImpSituacao, "VIGENTE", "Versão vigente", "HISTORICA", "Versão histórica", "Sem validade")
+          Font: =nfFonte
+          Size: =9.75
+          Color: =nfTexto
+          PaddingTop: =0
+          PaddingBottom: =0
+          PaddingLeft: =0
+          PaddingRight: =0
+          VerticalAlign: =VerticalAlign.Top
+          TabIndex: =-1
+          Wrap: =true
+          X: =660
+          Y: =14
+          Width: =360
+          Height: =68
+          Align: =Align.Right
+    - imgSeloCipaImp:
+        Control: Image@2.2.3
+        Properties:
+          Image: ="data:image/png;base64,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"
+          ImagePosition: =ImagePosition.Fit
+          TabIndex: =-1
+          BorderThickness: =0
+          X: =1031
+          Y: =12
+          Width: =68
+          Height: =68
+          AccessibleLabel: ="Selo CIPA"
+    - imgLinhaTopoImp:
+        Control: Image@2.2.3
+        Properties:
+          Image: ="data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1075 2' preserveAspectRatio='none'><rect x='0' y='0' width='1075' height='2' fill='#113CEA'/></svg>")
+          ImagePosition: =ImagePosition.Stretch
+          TabIndex: =-1
+          BorderThickness: =0
+          X: =24
+          Y: =88
+          Width: =1075
+          Height: =2
+    - imgPlantaImp:
+        Control: Image@2.2.3
+        Properties:
+          Image: =nfPlantaAtual
+          ImagePosition: =ImagePosition.Stretch
+          TabIndex: =-1
+          BorderThickness: =1
+          X: =nfImpMapX
+          Y: =nfImpMapY
+          Width: =nfImpMapW
+          Height: =nfImpMapH
+          BorderColor: =RGBA(17, 22, 61, 0.35)
+          AccessibleLabel: ="Planta baixa"
+    - imgRiscosImp:
+        Control: Image@2.2.3
+        Properties:
+          Image: =nfSvgUri
+          ImagePosition: =ImagePosition.Stretch
+          TabIndex: =-1
+          BorderThickness: =0
+          X: =nfImpMapX
+          Y: =nfImpMapY
+          Width: =nfImpMapW
+          Height: =nfImpMapH
+          AccessibleLabel: =nfQtdPontos & " pontos de risco"
+    - lblSemPlantaImp:
+        Control: Label@2.5.1
+        Properties:
+          Text: ="Mapa sem planta cadastrada"
+          Font: =nfFonte
+          Size: =11.25
+          Color: =nfTextoSec
+          PaddingTop: =0
+          PaddingBottom: =0
+          PaddingLeft: =0
+          PaddingRight: =0
+          VerticalAlign: =VerticalAlign.Middle
+          TabIndex: =-1
+          Wrap: =false
+          X: =24
+          Y: =380
+          Width: =800
+          Height: =24
+          Align: =Align.Center
+          Visible: =IsBlank(nfPlantaAtual)
+    - lblLegTitImp:
+        Control: Label@2.5.1
+        Properties:
+          Text: ="Legenda"
+          Font: =nfFonte
+          Size: =11.25
+          Color: =nfTexto
+          FontWeight: =FontWeight.Semibold
+          PaddingTop: =0
+          PaddingBottom: =0
+          PaddingLeft: =0
+          PaddingRight: =0
+          VerticalAlign: =VerticalAlign.Middle
+          TabIndex: =-1
+          Wrap: =false
+          X: =844
+          Y: =98
+          Width: =255
+          Height: =22
+    - imgLegImp:
+        Control: Image@2.2.3
+        Properties:
+          Image: =nfImpLegUri
+          ImagePosition: =ImagePosition.Stretch
+          TabIndex: =-1
+          BorderThickness: =0
+          X: =844
+          Y: =124
+          Width: =255
+          Height: =nfImpLegH
+          AccessibleLabel: ="Legenda dos grupos de risco"
+    - lblRecTitImp:
+        Control: Label@2.5.1
+        Properties:
+          Text: ="Recomendações"
+          Font: =nfFonte
+          Size: =11.25
+          Color: =nfTexto
+          FontWeight: =FontWeight.Semibold
+          PaddingTop: =0
+          PaddingBottom: =0
+          PaddingLeft: =0
+          PaddingRight: =0
+          VerticalAlign: =VerticalAlign.Middle
+          TabIndex: =-1
+          Wrap: =false
+          X: =844
+          Y: =124 + nfImpLegH + 10
+          Width: =255
+          Height: =22
+    - lblRecImp:
+        Control: Label@2.5.1
+        Properties:
+          Text: =If(CountRows(nfRecomendacoes) = 0, "—", Concat(nfRecomendacoes, "• " & Descricao, Char(10)))
+          Font: =nfFonte
+          Size: =8.25
+          Color: =nfTexto
+          PaddingTop: =0
+          PaddingBottom: =0
+          PaddingLeft: =0
+          PaddingRight: =0
+          VerticalAlign: =VerticalAlign.Top
+          TabIndex: =-1
+          Wrap: =true
+          X: =844
+          Y: =124 + nfImpLegH + 34
+          Width: =255
+          Height: =Max(40, 690 - (124 + nfImpLegH + 34))
+    - imgLinhaRodImp:
+        Control: Image@2.2.3
+        Properties:
+          Image: ="data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1075 1' preserveAspectRatio='none'><rect x='0' y='0' width='1075' height='1' fill='#C9CEDA'/></svg>")
+          ImagePosition: =ImagePosition.Stretch
+          TabIndex: =-1
+          BorderThickness: =0
+          X: =24
+          Y: =700
+          Width: =1075
+          Height: =1
+    - lblElabImp:
+        Control: Label@2.5.1
+        Properties:
+          Text: |-
+            ="Elaborado por" & Char(10) & If(IsBlank(nfImpRev), "—", Proper(Coalesce(nfImpRev.EnviadoNome, "—")) & " · " & Text(nfImpRev.DataEnvio, "dd/mm/yyyy")) &
+            If(IsBlank(nfImpRev.Descricao), "", Char(10) & "Mudanças: " & nfImpRev.Descricao)
+          Font: =nfFonte
+          Size: =8.25
+          Color: =nfTexto
+          PaddingTop: =0
+          PaddingBottom: =0
+          PaddingLeft: =0
+          PaddingRight: =0
+          VerticalAlign: =VerticalAlign.Top
+          TabIndex: =-1
+          Wrap: =true
+          X: =24
+          Y: =706
+          Width: =420
+          Height: =72
+    - lblAprovImp:
+        Control: Label@2.5.1
+        Properties:
+          Text: ="Aprovado por" & Char(10) & If(nfImpRev.StatusRev = "APROVADA", Proper(Coalesce(nfImpRev.DecididoNome, "—")) & " · " & Text(nfImpRev.DataDecisao, "dd/mm/yyyy"), "— (não aprovado)")
+          Font: =nfFonte
+          Size: =8.25
+          Color: =nfTexto
+          PaddingTop: =0
+          PaddingBottom: =0
+          PaddingLeft: =0
+          PaddingRight: =0
+          VerticalAlign: =VerticalAlign.Top
+          TabIndex: =-1
+          Wrap: =true
+          X: =460
+          Y: =706
+          Width: =320
+          Height: =72
+    - lblImpressoImp:
+        Control: Label@2.5.1
+        Properties:
+          Text: ="Impresso em " & Text(Now(), "dd/mm/yyyy hh:mm") & Char(10) & "por " & nfNomeCurto & Char(10) & "Mapas de Risco"
+          Font: =nfFonte
+          Size: =8.25
+          Color: =nfTextoSec
+          PaddingTop: =0
+          PaddingBottom: =0
+          PaddingLeft: =0
+          PaddingRight: =0
+          VerticalAlign: =VerticalAlign.Top
+          TabIndex: =-1
+          Wrap: =true
+          X: =800
+          Y: =706
+          Width: =299
+          Height: =72
+          Align: =Align.Right
+    - conBarraImp:
+        Control: GroupContainer@1.5.0
+        Variant: AutoLayout
+        Properties:
+          LayoutDirection: =LayoutDirection.Vertical
+          DropShadow: =DropShadow.Bold
+          Fill: =nfSuperficie
+          BorderThickness: =0
+          LayoutGap: =6
+          PaddingTop: =12
+          PaddingRight: =12
+          PaddingBottom: =12
+          PaddingLeft: =12
+          X: =204
+          Y: =578
+          Width: =440
+          Height: =104
+          Visible: =!scrImprimir.Printing
+          RadiusTopLeft: =14
+          RadiusTopRight: =14
+          RadiusBottomLeft: =14
+          RadiusBottomRight: =14
+        Children:
+        - conBarraBtnsImp:
+            Control: GroupContainer@1.5.0
+            Variant: AutoLayout
+            Properties:
+              LayoutDirection: =LayoutDirection.Horizontal
+              DropShadow: =DropShadow.None
+              Fill: =RGBA(0, 0, 0, 0)
+              BorderThickness: =0
+              LayoutGap: =8
+              PaddingTop: =0
+              PaddingRight: =0
+              PaddingBottom: =0
+              PaddingLeft: =0
+              Height: =44
+              FillPortions: =0
+              AlignInContainer: =AlignInContainer.Stretch
+              LayoutMinWidth: =0
+              LayoutMinHeight: =0
+            Children:
+            - btnVoltarImp:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  Text: ="Voltar"
+                  OnSelect: =If(varImpDoApp, Navigate(scrApp, ScreenTransition.None), Navigate(scrEditor, ScreenTransition.None))
+                  Font: =nfFonte
+                  Size: =10.5
+                  FontWeight: =FontWeight.Semibold
+                  Height: =44
+                  Fill: =nfCampo
+                  Color: =nfTexto
+                  HoverFill: =nfCampoHover
+                  HoverColor: =nfTexto
+                  PressedFill: =nfCampoForte
+                  PressedColor: =nfTexto
+                  BorderThickness: =0
+                  BorderColor: =RGBA(0, 0, 0, 0)
+                  HoverBorderColor: =RGBA(0, 0, 0, 0)
+                  PressedBorderColor: =RGBA(0, 0, 0, 0)
+                  FocusedBorderThickness: =2
+                  FocusedBorderColor: =nfCiano
+                  DisabledFill: =nfDesab
+                  DisabledColor: =nfTextoTer
+                  DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                  AutoDisableOnSelect: =false
+                  PaddingTop: =0
+                  PaddingBottom: =0
+                  PaddingLeft: =12
+                  PaddingRight: =12
+                  RadiusTopLeft: =12
+                  RadiusTopRight: =12
+                  RadiusBottomLeft: =12
+                  RadiusBottomRight: =12
+                  FillPortions: =1
+                  LayoutMinWidth: =0
+                  LayoutMinHeight: =0
+            - btnImprimirImp:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  Text: ="Imprimir / salvar PDF"
+                  OnSelect: =Print()
+                  Font: =nfFonte
+                  Size: =10.5
+                  FontWeight: =FontWeight.Semibold
+                  Height: =44
+                  Fill: =nfAzul
+                  Color: =Color.White
+                  HoverFill: =nfAzulEscuro
+                  HoverColor: =Color.White
+                  PressedFill: =nfMarinho
+                  PressedColor: =Color.White
+                  BorderThickness: =0
+                  BorderColor: =RGBA(0, 0, 0, 0)
+                  HoverBorderColor: =RGBA(0, 0, 0, 0)
+                  PressedBorderColor: =RGBA(0, 0, 0, 0)
+                  FocusedBorderThickness: =2
+                  FocusedBorderColor: =nfCiano
+                  DisabledFill: =nfDesab
+                  DisabledColor: =nfTextoTer
+                  DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                  AutoDisableOnSelect: =false
+                  PaddingTop: =0
+                  PaddingBottom: =0
+                  PaddingLeft: =12
+                  PaddingRight: =12
+                  RadiusTopLeft: =12
+                  RadiusTopRight: =12
+                  RadiusBottomLeft: =12
+                  RadiusBottomRight: =12
+                  FillPortions: =2
+                  LayoutMinWidth: =0
+                  LayoutMinHeight: =0
+        - lblDicaImp:
+            Control: Label@2.5.1
+            Properties:
+              Text: '="Na janela de impressão: Layout Paisagem · Margens Nenhuma · marque Gráficos de fundo."'
+              Font: =nfFonte
+              Size: =9
+              Color: =nfTextoSec
+              PaddingTop: =0
+              PaddingBottom: =0
+              PaddingLeft: =0
+              PaddingRight: =0
+              VerticalAlign: =VerticalAlign.Middle
+              TabIndex: =-1
+              Wrap: =true
+              Height: =32
+              FillPortions: =0
+              AlignInContainer: =AlignInContainer.Stretch
+              LayoutMinWidth: =0
+              LayoutMinHeight: =0

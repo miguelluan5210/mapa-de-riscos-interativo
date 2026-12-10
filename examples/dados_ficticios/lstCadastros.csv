@@ -1,0 +1,19 @@
+TipoCad,Codigo,Titulo,Cor
+GRUPO,FIS,Físico,#2E9E44
+GRUPO,QUI,Químico,#D32F2F
+GRUPO,BIO,Biológico,#7B4A2A
+GRUPO,ERG,Ergonômico,#F2C200
+GRUPO,ACI,Acidente,#1E5BD8
+AGENTE,FIS,Ruído,
+AGENTE,FIS,Calor,
+AGENTE,QUI,Poeira,
+AGENTE,QUI,Fumos,
+AGENTE,BIO,Fungos,
+AGENTE,ERG,Postura inadequada,
+AGENTE,ERG,Levantamento de peso,
+AGENTE,ACI,Piso escorregadio,
+AGENTE,ACI,Partes móveis,
+AGENTE,ACI,Trabalho em altura,
+RECOMENDACAO,,Use os EPIs indicados para a área.,
+RECOMENDACAO,,Respeite a sinalização de circulação.,
+PARAMETRO,AUTOAPROVACAO,SIM,
