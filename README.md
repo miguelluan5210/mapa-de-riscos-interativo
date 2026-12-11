@@ -4,6 +4,8 @@ App em **Power Apps + SharePoint** pra criar, revisar, aprovar e imprimir os map
 
 > Versão de portfólio. O app foi desenvolvido e testado em ambiente de testes, com mapas de teste. Nomes, endereços e fontes de dados foram trocados ou removidos, e os dados de exemplo são fictícios. As imagens são dos mapas de teste, com a marca da empresa e nomes de área borrados.
 
+**In English:** Power Apps + SharePoint app to create, review, approve and print area risk maps. Risk points are drawn directly on the floor plan, with SVG built in Power Fx, so no CAD is needed. Built and tested in a test environment. Portfolio version: names, data sources and data were replaced or removed.
+
 ![Editor do mapa](assets/screenshots/01-editor.png)
 
 
