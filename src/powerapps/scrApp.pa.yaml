@@ -11,26 +11,28 @@ Screens:
     Properties:
       Fill: =nfFundo
       OnVisible: |-
-        =// 1ª vez na sessão: usuário (matrícula pela view de funcionários), perfil (lstAcessos) e cadastros
+        =// 1ª vez na sessão: usuário (matrícula pela view de funcionários), perfil (lstUsuariosApps) e cadastros
         If(
             IsBlank(varPerfil),
             Set(varCarregando, true);
             Concurrent(
                 Set(varFunc, LookUp(BaseFuncionarios, email_do_funcionario = nfEmail)),
-                ClearCollect(colCad, lstCadastros)
+                ClearCollect(colCad, lstCadastros),
+                // quem não está no lstUsuariosApps (ou está inativo) entra como CONSULTA
+                ClearCollect(colAcesso, AddColumns(Filter(lstUsuariosApps, Email = nfEmail, Ativo = true), Areas, AreasRisco))
             );
             Set(
                 varUsuario,
                 {
                     Email: nfEmail,
                     Nome: Coalesce(varFunc.denominacao_do_funcionario, User().FullName),
-                    Matricula: Coalesce(varFunc.matricula_do_funcionario, ""),
+                    // sem matrícula em lugar nenhum: usa o e-mail, pra nunca confundir quem enviou com quem aprova
+                    Matricula: Coalesce(varFunc.matricula_do_funcionario, First(colAcesso).Matricula, nfEmail),
                     NaBase: !IsBlank(varFunc)
                 }
             );
-            // quem não está no lstAcessos (ou está inativo) entra como CONSULTA
-            ClearCollect(colAcesso, Filter(lstAcessos, Title = Coalesce(varUsuario.Matricula, "-"), Ativo = true));
-            Set(varPerfil, Switch(Upper(Trim(First(colAcesso).Perfil)), "ADMIN", "ADMIN", "EDITOR", "EDITOR", "CONSULTA"));
+            // LANCADOR da base única = EDITOR aqui
+            Set(varPerfil, Switch(Upper(Trim(First(colAcesso).Perfil)), "ADMIN", "ADMIN", "LANCADOR", "EDITOR", "CONSULTA"));
             Set(varVista, "MAPAS");
             Set(varFiltroMapa, "TODOS");
             Set(varFiltroVer, "ATIVOS");
@@ -45,7 +47,7 @@ Screens:
             Set(varAbaCad, "MAPAS");
             Set(varBuscaCad, "");
             Set(varGravando, false);
-            If(!varUsuario.NaBase, Notify("Seu e-mail não foi encontrado na base de funcionários. Você entra só como consulta.", NotificationType.Warning, 6000))
+            If(!varUsuario.NaBase && IsEmpty(colAcesso), Notify("Seu e-mail não foi encontrado na base de funcionários. Você entra só como consulta.", NotificationType.Warning, 6000))
         );
         // a cada visita: mapas e revisões atualizados (as listas são pequenas)
         Set(varCarregando, true);
@@ -650,7 +652,7 @@ Screens:
                             =If(varVista = "MAPAS", UpdateContext({locFolha: "ZERO", locZeroSel: Blank()}); Clear(colZeroItens); Reset(txtBuscaZero), Switch(
                                 varAbaCad,
                                 "MAPAS", UpdateContext({locFolha: "MAPA", locMapaEd: Blank()}); UpdateContext({locOrient: If(Coalesce(locMapaEd.AlturaPx, 0) > Coalesce(locMapaEd.LarguraPx, 1), "RETRATO", "PAISAGEM"), locAtivo: Coalesce(locMapaEd.Ativo, true), locExclMapa: false}); Select(btnResetApp),
-                                "ACESSOS", UpdateContext({locFolha: "ACESSO", locAcessoEd: Blank()}); UpdateContext({locFuncSel: If(IsBlank(locAcessoEd), Blank(), {Matricula: locAcessoEd.Title, Nome: locAcessoEd.NomeFunc}), locPerfilAc: Coalesce(locAcessoEd.Perfil, "EDITOR"), locTodasAc: Trim(Coalesce(locAcessoEd.Areas, "")) = "*", locAreasAc: ";" & Substitute(Coalesce(locAcessoEd.Areas, ""), " ", "") & ";", locAtivo: Coalesce(locAcessoEd.Ativo, true)}); Select(btnResetApp),
+                                "ACESSOS", UpdateContext({locFolha: "ACESSO", locAcessoEd: Blank()}); UpdateContext({locFuncSel: If(IsBlank(locAcessoEd), Blank(), {Matricula: locAcessoEd.Title, Nome: locAcessoEd.NomeFunc, Email: locAcessoEd.Email}), locPerfilAc: Coalesce(locAcessoEd.Perfil, "EDITOR"), locTodasAc: Trim(Coalesce(locAcessoEd.Areas, "")) = "*", locAreasAc: ";" & Substitute(Coalesce(locAcessoEd.Areas, ""), " ", "") & ";", locAtivo: Coalesce(locAcessoEd.Ativo, true)}); Select(btnResetApp),
                                 UpdateContext({locFolha: "CAD", locCadEd: Blank()}); UpdateContext({locCadGrupo: Coalesce(locCadEd.Grupo, First(Sort(Filter(colCad, TipoCad = "GRUPO" && Coalesce(Ativo, true)), Ordem)).Title), locAtivo: Coalesce(locCadEd.Ativo, true)}); Select(btnResetApp)
                             ))
                           Font: =nfFonte
@@ -2417,7 +2419,7 @@ Screens:
                                 =Switch(
                                     varAbaCad,
                                     "MAPAS", UpdateContext({locFolha: "MAPA", locMapaEd: LookUp(colMapas, ID = ThisItem.Id)}); UpdateContext({locOrient: If(Coalesce(locMapaEd.AlturaPx, 0) > Coalesce(locMapaEd.LarguraPx, 1), "RETRATO", "PAISAGEM"), locAtivo: Coalesce(locMapaEd.Ativo, true), locExclMapa: false}); Select(btnResetApp),
-                                    "ACESSOS", UpdateContext({locFolha: "ACESSO", locAcessoEd: LookUp(colAcessosAdm, ID = ThisItem.Id)}); UpdateContext({locFuncSel: If(IsBlank(locAcessoEd), Blank(), {Matricula: locAcessoEd.Title, Nome: locAcessoEd.NomeFunc}), locPerfilAc: Coalesce(locAcessoEd.Perfil, "EDITOR"), locTodasAc: Trim(Coalesce(locAcessoEd.Areas, "")) = "*", locAreasAc: ";" & Substitute(Coalesce(locAcessoEd.Areas, ""), " ", "") & ";", locAtivo: Coalesce(locAcessoEd.Ativo, true)}); Select(btnResetApp),
+                                    "ACESSOS", UpdateContext({locFolha: "ACESSO", locAcessoEd: LookUp(colAcessosAdm, ID = ThisItem.Id)}); UpdateContext({locFuncSel: If(IsBlank(locAcessoEd), Blank(), {Matricula: locAcessoEd.Title, Nome: locAcessoEd.NomeFunc, Email: locAcessoEd.Email}), locPerfilAc: Coalesce(locAcessoEd.Perfil, "EDITOR"), locTodasAc: Trim(Coalesce(locAcessoEd.Areas, "")) = "*", locAreasAc: ";" & Substitute(Coalesce(locAcessoEd.Areas, ""), " ", "") & ";", locAtivo: Coalesce(locAcessoEd.Ativo, true)}); Select(btnResetApp),
                                     UpdateContext({locFolha: "CAD", locCadEd: LookUp(colCad, ID = ThisItem.Id)}); UpdateContext({locCadGrupo: Coalesce(locCadEd.Grupo, First(Sort(Filter(colCad, TipoCad = "GRUPO" && Coalesce(Ativo, true)), Ordem)).Title), locAtivo: Coalesce(locCadEd.Ativo, true)}); Select(btnResetApp)
                                 )
                               Font: =nfFonte
@@ -5040,7 +5042,7 @@ Screens:
                         Control: Classic/Button@2.2.0
                         Properties:
                           Text: =""
-                          OnSelect: '=UpdateContext({locFuncSel: {Matricula: ThisItem.matricula_do_funcionario, Nome: ThisItem.denominacao_do_funcionario}}); If(!IsBlank(LookUp(colAcessosAdm, Title = ThisItem.matricula_do_funcionario)), Notify("Essa pessoa já tem acesso. Ao salvar, o acesso dela é atualizado.", NotificationType.Information))'
+                          OnSelect: "=UpdateContext({locFuncSel: {Matricula: ThisItem.matricula_do_funcionario, Nome: ThisItem.denominacao_do_funcionario, Email: Lower(Trim(ThisItem.email_do_funcionario))}}); If(!IsBlank(LookUp(colAcessosAdm, Email = Lower(Trim(ThisItem.email_do_funcionario)))), Notify(\"Essa pessoa já tem acesso. Ao salvar, o acesso dela é atualizado.\", NotificationType.Information))"
                           Font: =nfFonte
                           Size: =11.25
                           Height: =48
@@ -5134,44 +5136,6 @@ Screens:
                       LayoutMinWidth: =0
                       LayoutMinHeight: =0
                     Children:
-                    - btnSegPerfilAc1:
-                        Control: Classic/Button@2.2.0
-                        Properties:
-                          Text: ="Editor"
-                          OnSelect: '=UpdateContext({locPerfilAc: "EDITOR"})'
-                          Font: =nfFonte
-                          Size: =9.75
-                          FontWeight: =If(locPerfilAc = "EDITOR", FontWeight.Semibold, FontWeight.Normal)
-                          Height: =30
-                          Fill: =If(locPerfilAc = "EDITOR", nfSuperficie, RGBA(0, 0, 0, 0))
-                          Color: =nfTexto
-                          HoverFill: =If(locPerfilAc = "EDITOR", nfSuperficie, RGBA(255, 255, 255, 0.55))
-                          HoverColor: =nfTexto
-                          PressedFill: =nfSuperficie
-                          PressedColor: =nfTexto
-                          BorderThickness: =0
-                          BorderColor: =RGBA(0, 0, 0, 0)
-                          HoverBorderColor: =RGBA(0, 0, 0, 0)
-                          PressedBorderColor: =RGBA(0, 0, 0, 0)
-                          FocusedBorderThickness: =2
-                          FocusedBorderColor: =nfCiano
-                          DisabledFill: =If(locPerfilAc = "EDITOR", nfSuperficie, RGBA(0, 0, 0, 0))
-                          DisabledColor: =nfTextoSec
-                          DisabledBorderColor: =RGBA(0, 0, 0, 0)
-                          AutoDisableOnSelect: =false
-                          PaddingTop: =0
-                          PaddingBottom: =0
-                          PaddingLeft: =6
-                          PaddingRight: =6
-                          RadiusTopLeft: =8
-                          RadiusTopRight: =8
-                          RadiusBottomLeft: =8
-                          RadiusBottomRight: =8
-                          DisplayMode: =If(true, DisplayMode.Edit, DisplayMode.Disabled)
-                          FillPortions: =1
-                          AlignInContainer: =AlignInContainer.Center
-                          LayoutMinWidth: =0
-                          LayoutMinHeight: =0
                     - btnSegPerfilAc2:
                         Control: Classic/Button@2.2.0
                         Properties:
@@ -5210,12 +5174,90 @@ Screens:
                           AlignInContainer: =AlignInContainer.Center
                           LayoutMinWidth: =0
                           LayoutMinHeight: =0
+                    - btnSegPerfilAc1:
+                        Control: Classic/Button@2.2.0
+                        Properties:
+                          Text: ="Editor"
+                          OnSelect: '=UpdateContext({locPerfilAc: "EDITOR"})'
+                          Font: =nfFonte
+                          Size: =9.75
+                          FontWeight: =If(locPerfilAc = "EDITOR", FontWeight.Semibold, FontWeight.Normal)
+                          Height: =30
+                          Fill: =If(locPerfilAc = "EDITOR", nfSuperficie, RGBA(0, 0, 0, 0))
+                          Color: =nfTexto
+                          HoverFill: =If(locPerfilAc = "EDITOR", nfSuperficie, RGBA(255, 255, 255, 0.55))
+                          HoverColor: =nfTexto
+                          PressedFill: =nfSuperficie
+                          PressedColor: =nfTexto
+                          BorderThickness: =0
+                          BorderColor: =RGBA(0, 0, 0, 0)
+                          HoverBorderColor: =RGBA(0, 0, 0, 0)
+                          PressedBorderColor: =RGBA(0, 0, 0, 0)
+                          FocusedBorderThickness: =2
+                          FocusedBorderColor: =nfCiano
+                          DisabledFill: =If(locPerfilAc = "EDITOR", nfSuperficie, RGBA(0, 0, 0, 0))
+                          DisabledColor: =nfTextoSec
+                          DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                          AutoDisableOnSelect: =false
+                          PaddingTop: =0
+                          PaddingBottom: =0
+                          PaddingLeft: =6
+                          PaddingRight: =6
+                          RadiusTopLeft: =8
+                          RadiusTopRight: =8
+                          RadiusBottomLeft: =8
+                          RadiusBottomRight: =8
+                          DisplayMode: =If(true, DisplayMode.Edit, DisplayMode.Disabled)
+                          FillPortions: =1
+                          AlignInContainer: =AlignInContainer.Center
+                          LayoutMinWidth: =0
+                          LayoutMinHeight: =0
+                    - btnSegPerfilAc3:
+                        Control: Classic/Button@2.2.0
+                        Properties:
+                          Text: ="Consulta"
+                          OnSelect: '=UpdateContext({locPerfilAc: "CONSULTA"})'
+                          Font: =nfFonte
+                          Size: =9.75
+                          FontWeight: =If(locPerfilAc = "CONSULTA", FontWeight.Semibold, FontWeight.Normal)
+                          Height: =30
+                          Fill: =If(locPerfilAc = "CONSULTA", nfSuperficie, RGBA(0, 0, 0, 0))
+                          Color: =nfTexto
+                          HoverFill: =If(locPerfilAc = "CONSULTA", nfSuperficie, RGBA(255, 255, 255, 0.55))
+                          HoverColor: =nfTexto
+                          PressedFill: =nfSuperficie
+                          PressedColor: =nfTexto
+                          BorderThickness: =0
+                          BorderColor: =RGBA(0, 0, 0, 0)
+                          HoverBorderColor: =RGBA(0, 0, 0, 0)
+                          PressedBorderColor: =RGBA(0, 0, 0, 0)
+                          FocusedBorderThickness: =2
+                          FocusedBorderColor: =nfCiano
+                          DisabledFill: =If(locPerfilAc = "CONSULTA", nfSuperficie, RGBA(0, 0, 0, 0))
+                          DisabledColor: =nfTextoSec
+                          DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                          AutoDisableOnSelect: =false
+                          PaddingTop: =0
+                          PaddingBottom: =0
+                          PaddingLeft: =6
+                          PaddingRight: =6
+                          RadiusTopLeft: =8
+                          RadiusTopRight: =8
+                          RadiusBottomLeft: =8
+                          RadiusBottomRight: =8
+                          DisplayMode: =If(true, DisplayMode.Edit, DisplayMode.Disabled)
+                          FillPortions: =1
+                          AlignInContainer: =AlignInContainer.Center
+                          LayoutMinWidth: =0
+                          LayoutMinHeight: =0
             - lblPerfilAcInfo:
                 Control: Label@2.5.1
                 Properties:
                   Text: |-
                     =If(locPerfilAc = "ADMIN",
                         "Administra cadastros e acessos, edita todos os mapas e aprova revisões.",
+                        locPerfilAc = "CONSULTA",
+                        "Só vê os mapas publicados, sem editar nem aprovar.",
                         "Edita os mapas das áreas escolhidas e envia pra aprovação. Quem não está nesta lista só consulta.")
                   Font: =nfFonte
                   Size: =9.75
@@ -5888,23 +5930,37 @@ Screens:
                 =With(
                     {
                         mat: locFuncSel.Matricula,
-                        areas: If(locPerfilAc = "ADMIN" || locTodasAc, "*", Concat(Filter(Split(locAreasAc, ";"), Len(Trim(Value)) > 0), Value, ";"))
+                        mail: locFuncSel.Email,
+                        areas: If(locPerfilAc <> "EDITOR", "", locTodasAc, "*", Concat(Filter(Split(locAreasAc, ";"), Len(Trim(Value)) > 0), Value, ";"))
                     },
                     If(
                         IsBlank(locFuncSel),
                         Notify("Busque e escolha o funcionário.", NotificationType.Warning),
+                        IsBlank(mail),
+                        Notify("Essa pessoa está sem e-mail na base de funcionários. Cadastre direto na lista lstUsuariosApps.", NotificationType.Warning),
                         locPerfilAc = "EDITOR" && Len(areas) = 0,
                         Notify("Escolha pelo menos uma área (ou todas) pro editor.", NotificationType.Warning),
-                        mat = varUsuario.Matricula && (locPerfilAc <> "ADMIN" || !locAtivo),
+                        mail = nfEmail && (locPerfilAc <> "ADMIN" || !locAtivo),
                         Notify("Você não pode tirar o seu próprio acesso de administrador.", NotificationType.Warning),
                         Set(varGravando, true);
                         IfError(
-                            Patch(
-                                lstAcessos,
-                                Coalesce(LookUp(lstAcessos, Title = mat), Defaults(lstAcessos)),
-                                {Title: mat, Perfil: locPerfilAc, Areas: areas, Ativo: locAtivo}
+                            // uma linha por pessoa: o perfil vale pra todos os apps (nome e matrícula já cadastrados são mantidos)
+                            With(
+                                {atual: LookUp(lstUsuariosApps, Email = mail)},
+                                Patch(
+                                    lstUsuariosApps,
+                                    Coalesce(atual, Defaults(lstUsuariosApps)),
+                                    {
+                                        Title: Coalesce(atual.Title, locFuncSel.Nome),
+                                        Email: mail,
+                                        Matricula: Coalesce(atual.Matricula, If("@" in mat, "", mat)),
+                                        Perfil: If(locPerfilAc = "EDITOR", "LANCADOR", locPerfilAc),
+                                        AreasRisco: areas,
+                                        Ativo: locAtivo
+                                    }
+                                )
                             );
-                            ClearCollect(colAcessosAdm, AddColumns(lstAcessos As a, NomeFunc, LookUp(BaseFuncionarios, matricula_do_funcionario = a.Title).denominacao_do_funcionario));
+                            ClearCollect(colAcessosAdm, ForAll(lstUsuariosApps As a, {ID: a.ID, Title: Coalesce(a.Matricula, a.Email), NomeFunc: a.Title, Email: Lower(a.Email), Perfil: Switch(Upper(Trim(a.Perfil)), "ADMIN", "ADMIN", "LANCADOR", "EDITOR", "CONSULTA"), Areas: a.AreasRisco, Ativo: a.Ativo}));
                             Notify("Acesso de " & Proper(locFuncSel.Nome) & " salvo.", NotificationType.Success);
                             UpdateContext({locFolha: ""}),
                             Notify("Não salvou: " & FirstError.Message, NotificationType.Error)
@@ -6059,7 +6115,7 @@ Screens:
         Control: Classic/Button@2.2.0
         Properties:
           Text: =""
-          OnSelect: =ClearCollect(colAcessosAdm, AddColumns(lstAcessos As a, NomeFunc, LookUp(BaseFuncionarios, matricula_do_funcionario = a.Title).denominacao_do_funcionario))
+          OnSelect: "=ClearCollect(colAcessosAdm, ForAll(lstUsuariosApps As a, {ID: a.ID, Title: Coalesce(a.Matricula, a.Email), NomeFunc: a.Title, Email: Lower(a.Email), Perfil: Switch(Upper(Trim(a.Perfil)), \"ADMIN\", \"ADMIN\", \"LANCADOR\", \"EDITOR\", \"CONSULTA\"), Areas: a.AreasRisco, Ativo: a.Ativo}))"
           Font: =nfFonte
           Size: =11.25
           Height: =1

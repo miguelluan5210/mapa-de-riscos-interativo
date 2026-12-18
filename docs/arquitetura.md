@@ -7,7 +7,7 @@
 | Peça | Papel |
 |---|---|
 | Power Apps (canvas) | O app inteiro: edição, fluxo de aprovação, gestão e impressão |
-| SharePoint: 5 listas | `lstMapas`, `lstItens`, `lstRevisoes`, `lstCadastros`, `lstAcessos` |
+| SharePoint: 5 listas | `lstMapas`, `lstItens`, `lstRevisoes`, `lstCadastros`, `lstUsuariosApps` |
 | Base de funcionários ativos | Identifica o usuário (e-mail → matrícula e nome) |
 | SVG em Power Fx | Desenho dos pontos, setas, rótulos, miniaturas e legenda |
 | Print() do navegador | Gera o PDF A4 a partir da tela de impressão |
@@ -54,8 +54,8 @@ sequenceDiagram
 ## Perfis e acesso
 
 - O usuário é reconhecido pelo e-mail na base de funcionários ativos.
-- `lstAcessos` define quem é **Admin** ou **Editor** e quais áreas o editor pode alterar (`*` ou uma lista de códigos).
-- Quem não está em `lstAcessos` é **Consulta**: vê e imprime só a versão vigente, e no histórico vê só as revisões aprovadas.
+- `lstUsuariosApps`, a mesma lista dos outros apps, define o perfil: ADMIN é **Admin** e LANCADOR é **Editor**. A coluna `AreasRisco` diz quais áreas o editor pode alterar (`*` ou uma lista de códigos).
+- Quem tem o perfil CONSULTA ou não está na lista é **Consulta**: vê e imprime só a versão vigente, e no histórico vê só as revisões aprovadas.
 - Auto-aprovação: por padrão quem enviou pode aprovar. Com o parâmetro `AUTOAPROVACAO = NAO` em `lstCadastros`, passa a exigir outra pessoa.
 
 ## Sincronização

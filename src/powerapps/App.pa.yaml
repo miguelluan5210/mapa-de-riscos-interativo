@@ -48,7 +48,7 @@ App:
       nfMargem = If(App.Width < 400, 16, App.Width < 600, 20, App.Width < 1100, 24, 36);
       nfLargPainel = If(App.Width >= 1300, 380, 340);
 
-      // --- Usuário e perfil (matrícula vem da view de funcionários; perfil do lstAcessos) ---
+      // --- Usuário e perfil (matrícula vem da view de funcionários; perfil e áreas do lstUsuariosApps) ---
       nfEmail = Lower(User().Email);
       nfAdmin = varPerfil = "ADMIN";
       nfEditor = varPerfil = "ADMIN" || varPerfil = "EDITOR";
@@ -92,7 +92,7 @@ App:
           ),
           "ACESSOS", ForAll(
               Sort(colAcessosAdm, Coalesce(NomeFunc, Title)) As a,
-              {Id: a.ID, Chave: a.Title, Titulo: Coalesce(Proper(a.NomeFunc), "Matrícula " & a.Title & " (fora da base)"), Sub: a.Title & " · " & Switch(a.Perfil, "ADMIN", "Administrador", "Editor · " & If(Trim(Coalesce(a.Areas, "")) = "*", "todas as áreas", Coalesce(a.Areas, "nenhuma área"))), Cor: "", Ativo: Coalesce(a.Ativo, true)}
+              {Id: a.ID, Chave: a.Title, Titulo: Coalesce(Proper(a.NomeFunc), "Matrícula " & a.Title & " (fora da base)"), Sub: a.Title & " · " & Switch(a.Perfil, "ADMIN", "Administrador", "CONSULTA", "Consulta", "Editor · " & If(Trim(Coalesce(a.Areas, "")) = "*", "todas as áreas", Coalesce(a.Areas, "nenhuma área"))), Cor: "", Ativo: Coalesce(a.Ativo, true)}
           ),
           ForAll(
               Sort(

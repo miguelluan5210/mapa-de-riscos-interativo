@@ -38,7 +38,7 @@ Menu lateral no computador e abas embaixo no celular.
 ## Impressão (scrImprimir)
 
 - Tela fixa de 1123 × 794 px, que é um A4 deitado.
-- **Cabeçalho:** área, código, setor, desenho, revisão, situação e selo da CIPA.
+- **Cabeçalho:** área, código, setor, desenho, revisão, situação e selo.
 - **Corpo:** mapa grande, legenda dos grupos com a quantidade de pontos e o grau, e as recomendações.
 - **Rodapé:** elaborado por, aprovado por (com as datas) e data da impressão.
 - Se a versão impressa não é a vigente, aparece um selo vermelho: "RASCUNHO · sem validade" ou "VERSÃO HISTÓRICA".

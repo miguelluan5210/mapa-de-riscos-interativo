@@ -52,9 +52,18 @@ O tipo do cadastro fica em `TipoCad`:
 - **RECOMENDACAO:** texto que sai na impressão
 - **PARAMETRO:** por exemplo, `AUTOAPROVACAO`
 
-## lstAcessos
+## lstUsuariosApps
 
-`Title` (matrícula), `Perfil` (ADMIN / EDITOR), `Areas` (`*` ou `MR-001;MR-002`), `Ativo`.
+Lista única de usuários, a mesma dos outros apps: a pessoa é cadastrada uma vez só e o perfil vale pra todos.
+
+| Coluna | Para que serve |
+|---|---|
+| `Title`, `Email`, `Matricula` | Quem é. O e-mail é o mesmo do login |
+| `Perfil` | ADMIN, LANCADOR ou CONSULTA, igual em todos os apps |
+| `Gerência` | Usada pelo app de estoque |
+| `Salas` | Salas da pessoa (`0` = todas, ou `2;4`) |
+| `Ativo` | Inativo perde a permissão |
+| `AreasRisco` | Áreas que a pessoa edita neste app (`*` ou `MR-001;MR-002`) |
 
 ## Dados de exemplo
 

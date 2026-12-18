@@ -117,7 +117,7 @@ Mais detalhes em [`docs/desenvolvimento.md`](docs/desenvolvimento.md).
 |---|---|
 | **Power Apps** (canvas) | 3 telas (principal, editor e impressão A4), cerca de 108 fórmulas nomeadas, layout pra computador e celular |
 | **Power Fx** | geração de SVG, `JSON`/`ParseJSON` pros snapshots, `IfError` em todas as gravações, coleções de sincronização |
-| **SharePoint Online** | 5 listas (mapas, itens, revisões, cadastros e acessos) e coluna de imagem pra planta |
+| **SharePoint Online** | 5 listas (mapas, itens, revisões, cadastros e usuários) e coluna de imagem pra planta |
 
 ## Limitações conhecidas
 
